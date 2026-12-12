@@ -18,6 +18,11 @@ jobs:
         run: |
           set -u
           failed=0
+          {
+            echo '## Flagship uptime'
+            echo '| URL | First HTTP | Retry HTTP | Result |'
+            echo '| --- | --- | --- | --- |'
+          } >> "$GITHUB_STEP_SUMMARY"
           for url in \
             https://www.swingersclubllc.com \
             https://18holestohome.com \
@@ -33,17 +38,24 @@ jobs:
             if ! code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 20 "$url"); then
               code=000
             fi
+            first=$code
+            retry=—
+            result=OK
             if [ "$code" != "200" ]; then
               sleep 10
               if ! code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 20 "$url"); then
                 code=000
               fi
+              retry=$code
+              result=Recovered
             fi
             if [ "$code" != "200" ]; then
+              result=Down
               echo "::error::DOWN $url (HTTP $code after retry)"
               failed=1
             else
-              echo "OK  $url"
+              echo "$result  $url"
             fi
+            printf '| %s | %s | %s | %s |\n' "$url" "$first" "$retry" "$result" >> "$GITHUB_STEP_SUMMARY"
           done
           exit $failed
