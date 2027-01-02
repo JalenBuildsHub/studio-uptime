@@ -287,7 +287,7 @@ class PublicRepoZeroLeakTests(unittest.TestCase):
         self.assertNotIn("contents: write", uptime_wf)
         self.assertIn('cron: "13,43 * * * *"', uptime_wf)
         self.assertIn("workflow_dispatch:", uptime_wf)
-        self.assertIn("actions/checkout@v4", uptime_wf)
+        self.assertIn("actions/checkout@", uptime_wf)
         self.assertIn("persist-credentials: false", uptime_wf)
         self.assertIn("scripts/probe_uptime.py", uptime_wf)
 
@@ -297,6 +297,17 @@ class PublicRepoZeroLeakTests(unittest.TestCase):
         self.assertIn("persist-credentials: false", ci_wf)
 
         self.assertIn("contents: write", keepalive_wf)
+
+        uses_re = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
+        sha_pin_re = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
+        for wf_path in sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml")):
+            wf_text = wf_path.read_text(encoding="utf-8")
+            for action_ref in uses_re.findall(wf_text):
+                self.assertRegex(
+                    action_ref,
+                    sha_pin_re,
+                    f"Unpinned GitHub Action in {wf_path.name} (must use 40-char commit SHA): {action_ref}",
+                )
 
 
 class ProbeIncidentAlertIntegrityTests(unittest.TestCase):
