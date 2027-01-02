@@ -13,49 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Probe flagship domains
-        shell: bash
-        run: |
-          set -u
-          failed=0
-          {
-            echo '## Flagship uptime'
-            echo '| URL | First HTTP | Retry HTTP | Result |'
-            echo '| --- | --- | --- | --- |'
-          } >> "$GITHUB_STEP_SUMMARY"
-          for url in \
-            https://www.swingersclubllc.com \
-            https://18holestohome.com \
-            https://jalenbuilds.com \
-            https://nymrel.com \
-            https://draftadynasty.com \
-            https://tradinginspired.com \
-            https://toptiermovingjunk.com \
-            https://1stchoicefire.com \
-            https://oregongreens.co \
-            https://golfflow.jalentrades.com \
-            https://www.jalentrades.com; do
-            if ! code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 20 "$url"); then
-              code=000
-            fi
-            first=$code
-            retry=—
-            result=OK
-            if [ "$code" != "200" ]; then
-              sleep 10
-              if ! code=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 20 "$url"); then
-                code=000
-              fi
-              retry=$code
-              result=Recovered
-            fi
-            if [ "$code" != "200" ]; then
-              result=Down
-              echo "::error::DOWN $url (HTTP $code after retry)"
-              failed=1
-            else
-              echo "$result  $url"
-            fi
-            printf '| %s | %s | %s | %s |\n' "$url" "$first" "$retry" "$result" >> "$GITHUB_STEP_SUMMARY"
-          done
-          exit $failed
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Probe owned public domains
+        run: python3 scripts/probe_uptime.py --config config/targets.json
